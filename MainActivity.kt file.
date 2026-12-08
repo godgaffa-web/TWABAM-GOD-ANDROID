@@ -1,37 +1,556 @@
+
 package org.twabamgod.app
 
-import android.app.Activity
 import android.os.Bundle
-import android.graphics.Color
-import android.view.Gravity
-import android.widget.LinearLayout
-import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-class MainActivity : Activity() {
+private val Ink = Color(0xFF100E0A)
+private val Panel = Color(0xFF211B10)
+private val Gold = Color(0xFFFFC928)
+private val Cream = Color(0xFFF5EBD8)
+private val Muted = Color(0xFFB8AA8F)
+private val Green = Color(0xFF6CCB91)
 
+class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        setContent { TwabamApp() }
+    }
+}
 
-        val layout = LinearLayout(this)
-        layout.orientation = LinearLayout.VERTICAL
-        layout.gravity = Gravity.CENTER
-        layout.setBackgroundColor(Color.BLACK)
+@Composable
+fun TwabamApp() {
+    var loggedIn by remember { mutableStateOf(false) }
+    var page by remember { mutableStateOf("Home") }
+    var mode by remember { mutableStateOf("DEMO") }
+    var accountSelect by remember { mutableStateOf(false) }
 
-        val title = TextView(this)
-        title.text = "TWABAM GOD"
-        title.textSize = 32f
-        title.setTextColor(Color.WHITE)
-        title.gravity = Gravity.CENTER
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = Gold,
+            background = Ink,
+            surface = Panel,
+            onPrimary = Ink,
+            onBackground = Cream,
+            onSurface = Cream
+        )
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Ink
+        ) {
+            when {
+                !loggedIn -> LoginScreen {
+                    loggedIn = true
+                    accountSelect = true
+                }
 
-        val subtitle = TextView(this)
-        subtitle.text = "Welcome to TWABAM GOD Android App"
-        subtitle.textSize = 18f
-        subtitle.setTextColor(Color.GREEN)
-        subtitle.gravity = Gravity.CENTER
+                accountSelect -> AccountScreen { selected ->
+                    mode = selected
+                    accountSelect = false
+                    page = "Home"
+                }
 
-        layout.addView(title)
-        layout.addView(subtitle)
+                else -> AppShell(
+                    page = page,
+                    mode = mode,
+                    onPage = { page = it },
+                    onSignOut = {
+                        loggedIn = false
+                        accountSelect = false
+                    },
+                    onChangeMode = { accountSelect = true }
+                )
+            }
+        }
+    }
+}
 
-        setContentView(layout)
+@Composable
+fun BrandHeader() {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            Modifier
+                .size(85.dp)
+                .background(Gold, RoundedCornerShape(22.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Default.AutoAwesome,
+                contentDescription = "TWABAM FOREX",
+                tint = Ink,
+                modifier = Modifier.size(45.dp)
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        Text(
+            "TWABAM",
+            color = Gold,
+            fontSize = 30.sp,
+            fontWeight = FontWeight.Black
+        )
+
+        Text(
+            "FOREX • TRADING INTELLIGENCE",
+            color = Muted,
+            fontSize = 10.sp,
+            letterSpacing = 2.sp
+        )
+    }
+}
+
+@Composable
+fun LoginScreen(onContinue: () -> Unit) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("") }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        BrandHeader()
+
+        Spacer(Modifier.height(30.dp))
+
+        Text(
+            "WELCOME TRADER",
+            color = Cream,
+            fontSize = 23.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            "Your trading workspace starts here",
+            color = Muted,
+            fontSize = 12.sp
+        )
+
+        Spacer(Modifier.height(20.dp))
+
+        OutlinedTextField(
+            value = email,
+            onValueChange = { email = it },
+            label = { Text("Email address") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(Modifier.height(10.dp))
+
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it },
+            label = { Text("Password") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(Modifier.height(18.dp))
+
+        GoldButton(
+            "SIGN IN",
+            Modifier.fillMaxWidth()
+        ) {
+            notice = "Account authentication is not connected yet."
+        }
+
+        TextButton(onClick = onContinue) {
+            Text("CONTINUE TO DEMO", color = Gold)
+        }
+
+        Text(
+            notice,
+            color = Gold,
+            fontSize = 11.sp
+        )
+
+        Text(
+            "Prototype only. Never enter broker credentials here.",
+            color = Muted,
+            fontSize = 10.sp
+        )
+    }
+}
+
+@Composable
+fun AccountScreen(onSelect: (String) -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        BrandHeader()
+
+        Spacer(Modifier.height(25.dp))
+
+        Text(
+            "SELECT ENVIRONMENT",
+            color = Cream,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(Modifier.height(15.dp))
+
+        FeatureCard(
+            "DEMO ACCOUNT",
+            "Practice with virtual funds",
+            "Safe testing environment"
+        ) {
+            onSelect("DEMO")
+        }
+
+        FeatureCard(
+            "LIVE ACCOUNT",
+            "Real broker connection",
+            "Broker integration not implemented"
+        ) {
+            onSelect("LIVE")
+        }
+
+        Text(
+            "Live order execution is disabled.",
+            color = Muted,
+            fontSize = 11.sp
+        )
+    }
+}
+
+@Composable
+fun AppShell(
+    page: String,
+    mode: String,
+    onPage: (String) -> Unit,
+    onSignOut: () -> Unit,
+    onChangeMode: () -> Unit
+) {
+    Scaffold(
+        containerColor = Ink,
+        bottomBar = {
+            NavigationBar(containerColor = Gold) {
+                listOf(
+                    "Home",
+                    "MetaTrader",
+                    "Profile",
+                    "Help"
+                ).forEach { item ->
+                    NavigationBarItem(
+                        selected = page == item,
+                        onClick = { onPage(item) },
+                        icon = {
+                            when (item) {
+                                "Home" -> Icon(Icons.Default.Home, null)
+                                "MetaTrader" -> Icon(Icons.Default.ShowChart, null)
+                                "Profile" -> Icon(Icons.Default.Person, null)
+                                else -> Icon(Icons.Default.Help, null)
+                            }
+                        },
+                        label = { Text(item, fontSize = 10.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Ink,
+                            selectedTextColor = Ink,
+                            indicatorColor = Cream,
+                            unselectedIconColor = Ink,
+                            unselectedTextColor = Ink
+                        )
+                    )
+                }
+            }
+        }
+    ) { padding ->
+        when (page) {
+            "MetaTrader" -> MetaTraderScreen(Modifier.padding(padding))
+            "Profile" -> ProfileScreen(
+                Modifier.padding(padding),
+                onSignOut,
+                mode,
+                onChangeMode
+            )
+            "Help" -> HelpScreen(Modifier.padding(padding))
+            else -> HomeScreen(Modifier.padding(padding), mode)
+        }
+    }
+}
+
+@Composable
+fun HomeScreen(modifier: Modifier = Modifier, mode: String) {
+    Column(
+        modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        BrandHeader()
+
+        Text(
+            "TRADING CONTROL CENTRE",
+            color = Cream,
+            fontWeight = FontWeight.Bold
+        )
+
+        MetricCard("ACCOUNT MODE", mode, Green)
+        MetricCard("ROBOT STATUS", "STOPPED", Gold)
+        MetricCard("MARKET DATA", "NOT CONNECTED", Muted)
+
+        Section("ROBOT CONTROL") {
+            GoldButton("START ROBOT", Modifier.fillMaxWidth()) {}
+            GoldButton("STOP ROBOT", Modifier.fillMaxWidth()) {}
+            Text(
+                "Robot execution is currently disabled.",
+                color = Muted,
+                fontSize = 11.sp
+            )
+        }
+
+        FeatureCard(
+            "AI CHART SCANNER",
+            "Analyse chart screenshots",
+            "AI image analysis not connected"
+        ) {}
+
+        FeatureCard(
+            "AI ALGO BOT",
+            "Automated strategy workspace",
+            "Trading engine not connected"
+        ) {}
+
+        FeatureCard(
+            "PAIR ANALYSIS",
+            "Review forex market conditions",
+            "Live price feed not connected"
+        ) {}
+
+        FeatureCard(
+            "LEARN FOREX",
+            "Learn technical analysis and risk",
+            "Educational module"
+        ) {}
+
+        Text(
+            "Trading involves risk. Verify market information independently.",
+            color = Muted,
+            fontSize = 10.sp
+        )
+    }
+}
+
+@Composable
+fun MetaTraderScreen(modifier: Modifier = Modifier) {
+    var platform by remember { mutableStateOf("MT5") }
+    var server by remember { mutableStateOf("") }
+    var login by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Not connected") }
+
+    Column(
+        modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        ScreenTitle("METATRADER", "Broker connection workspace")
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf("MT4", "MT5").forEach {
+                FilterChip(
+                    selected = platform == it,
+                    onClick = { platform = it },
+                    label = { Text(it) }
+                )
+            }
+        }
+
+        OutlinedTextField(
+            server,
+            { server = it },
+            label = { Text("Broker server") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        OutlinedTextField(
+            login,
+            { login = it },
+            label = { Text("Account login ID") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        GoldButton("TEST CONNECTION", Modifier.fillMaxWidth()) {
+            status = "Secure broker bridge is not implemented."
+        }
+
+        Text(status, color = Gold)
+
+        Text(
+            "Do not enter or share broker passwords in this prototype.",
+            color = Muted,
+            fontSize = 11.sp
+        )
+    }
+}
+
+@Composable
+fun ProfileScreen(
+    modifier: Modifier = Modifier,
+    onSignOut: () -> Unit,
+    accountMode: String,
+    onChangeAccount: () -> Unit
+) {
+    Column(
+        modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        BrandHeader()
+
+        ScreenTitle("PROFILE", "Your TWABAM FOREX account")
+
+        Section("ACCOUNT DETAILS") {
+            Text("Email login • backend not connected", color = Cream)
+            Text("Environment: $accountMode", color = Gold)
+            Text("Licence: Not activated", color = Muted)
+        }
+
+        Section("LICENCE PLAN") {
+            Text("FREE LIFETIME", color = Green)
+            Text("PREMIUM LIFETIME", color = Gold)
+            Text(
+                "Licence issuing and verification are not implemented.",
+                color = Muted,
+                fontSize = 11.sp
+            )
+        }
+
+        GoldButton("SWITCH DEMO / LIVE", Modifier.fillMaxWidth()) {
+            onChangeAccount()
+        }
+
+        GoldButton("SIGN OUT", Modifier.fillMaxWidth()) {
+            onSignOut()
+        }
+    }
+}
+
+@Composable
+fun HelpScreen(modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxSize().padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        ScreenTitle("HELP & SUPPORT", "TWABAM FOREX")
+
+        Section("APP STATUS") {
+            Text("Android prototype", color = Cream)
+            Text("Broker, AI and live market integrations are not connected.", color = Muted)
+        }
+
+        Section("RISK WARNING") {
+            Text(
+                "Forex trading carries significant risk. AI analysis may be wrong. Always verify market information and manage risk carefully.",
+                color = Cream
+            )
+        }
+    }
+}
+
+@Composable
+fun MetricCard(title: String, value: String, color: Color) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Panel),
+        shape = RoundedCornerShape(15.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(title, color = Muted, fontSize = 10.sp)
+            Text(value, color = color, fontWeight = FontWeight.Black, fontSize = 20.sp)
+        }
+    }
+}
+
+@Composable
+fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Panel),
+        shape = RoundedCornerShape(15.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(15.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(title, color = Gold, fontWeight = FontWeight.Bold)
+            content()
+        }
+    }
+}
+
+@Composable
+fun FeatureCard(
+    title: String,
+    subtitle: String,
+    detail: String,
+    onClick: () -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Panel),
+        shape = RoundedCornerShape(15.dp),
+        onClick = onClick
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(title, color = Gold, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = Cream, fontSize = 13.sp)
+            Text(detail, color = Muted, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+fun GoldButton(label: String, modifier: Modifier, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Gold,
+            contentColor = Ink
+        )
+    ) {
+        Text(label, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+fun ScreenTitle(title: String, subtitle: String) {
+    Column {
+        Text(title, color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text(subtitle, color = Muted, fontSize = 12.sp)
     }
 }
